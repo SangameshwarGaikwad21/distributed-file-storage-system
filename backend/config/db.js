@@ -1,13 +1,13 @@
-import mongoose from "mongoose";
+import "dotenv/config";
+import pg from "pg";
 
-const ConnectTODB =async ()=>{
-    try {
-        const connect = await mongoose.connect(process.env.MONGOODB_URI)
-        console.log(`DB is connected:-${connect.connection.host}`)
-    } 
-    catch (error) {
-        console.log(`DB is not connected`,error?.message)   
-    }
-}
+const { Pool } = pg;
 
-export default ConnectTODB;
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+        rejectUnauthorized: false,
+    },
+});
+
+export default pool;
