@@ -1,71 +1,40 @@
+import pool from "../config/db.js";
 
-import mongoose, { Schema } from "mongoose";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+const createUser = async (name, email, password) => {
+    const result = await pool.query(
+        `INSERT INTO users (name, email, password)
+         VALUES ($1, $2, $3)
+         RETURNING id, name, email, created_at`,
+        [name, email, password]
+    );
 
-const userSchema = new Schema(
-  {
-    username: {
-      type: String,
-      required: [true, "Username is required"],
-      trim: true,
-      minlength: [3, "Username must be at least 3 characters"],
-      maxlength: [30, "Username cannot exceed 30 characters"],
-    },
-
-    email: {
-      type: String,
-      required: [true, "Email is required"],
-      unique: true,
-      lowercase: true,
-      trim: true,
-      match: [
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-        "Please provide a valid email address",
-      ],
-    },
-
-    password: {
-      type: String,
-      required: [true, "Password is required"],
-      minlength: [8, "Password must be at least 8 characters"],
-    },
-
-    isActive: {
-      type: Boolean,
-      default: true,
-    },
-  },
-  {
-    timestamps: true,
-  }
-);
-
-// Password hashing
-userSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
-
-  this.password = await bcrypt.hash(this.password, 10);
-});
-
-// Password comparison
-userSchema.methods.isPasswordCorrect = async function (password) {
-  return await bcrypt.compare(password, this.password);
+    return result.rows[0];
 };
 
-// Generate JWT
-userSchema.methods.generateToken = function () {
-  return jwt.sign(
-    {
-      id: this._id,
-    },
-    process.env.JWT_SECRET,
-    {
-      expiresIn: process.env.JWT_EXPIRES_IN || "1d",
-    }
-  );
+const findUserByEmail = async (email) => {
+    const result = await pool.query(
+        `SELECT * FROM users WHERE email = $1`,
+        [email]
+    );
+
+    return result.rows[0];
 };
 
-const User = mongoose.model("User", userSchema);
+const findUserById = async (id) => {
+    const result = await pool.query(
+        `SELECT id, name, email, created_at
+         FROM users
+         WHERE id = $1`,
+        [id]
+    );
+
+    return result.rows[0];
+};
+
+const User = {
+    create: createUser,
+    findByEmail: findUserByEmail,
+    findById: findUserById,
+};
 
 export default User;
