@@ -2,6 +2,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import User from "../models/user.model.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 export const userRegister= async (req, res) => {
     try {
@@ -48,3 +49,97 @@ export const userRegister= async (req, res) => {
         });
     }
 };
+
+export const userLogin = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        // Validate input
+        if (!email || !password) {
+            throw new ApiError(400, "Email and password are required");
+        }
+
+        // Find user by email
+        const user = await User.findByEmail(email.trim().toLowerCase());
+
+        if (!user) {
+            throw new ApiError(401, "Invalid email or password");
+        }
+
+        // Compare password
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isPasswordValid) {
+            throw new ApiError(401, "Invalid email or password");
+        }
+
+        // Generate JWT
+        const accessToken = jwt.sign(
+            {
+                id: user.id,
+                email: user.email,
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: "1d",
+            }
+        );
+
+        // Set HTTP-only cookie
+        res.cookie("accessToken", accessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 24 * 60 * 60 * 1000,
+        });
+
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                },
+                "Login successful"
+            )
+        );
+
+    } catch (error) {
+        console.error("Login error:", error.message);
+
+        if (error instanceof ApiError) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message,
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+        });
+    }
+};
+
+export const userLogout = (req, res) => {
+    try {
+        // Clear the access token cookie
+        res.clearCookie("accessToken", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+        });
+    
+        return res.status(200).json({
+            success: true,
+            message: "Logout successful"
+        });
+    } 
+    catch (error) {
+      throw new ApiError(500, "Internal server error");  
+    }
+}
