@@ -1,1 +1,18 @@
 services:
+  backend:
+    build: ./backend
+    container_name: main-backend
+    ports:
+      - "2000:2000"
+    env_file:
+      - ./backend/.env
+
+  # frontend:
+  #   build: ./frontend
+  #   container_name: main-frontend
+  #   ports:
+  #     - "3000:3000"
+  #   env_file:
+  #     - ./frontend/.env
+
+  
