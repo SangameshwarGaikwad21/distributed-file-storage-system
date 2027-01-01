@@ -31,10 +31,25 @@ const findUserById = async (id) => {
     return result.rows[0];
 };
 
+const updateUserById = async (id, name, email, password) => {
+    const result = await pool.query(
+        `UPDATE users
+        SET name = COALESCE($1, name),
+            email = COALESCE($2, email),
+            password = COALESCE($3, password)
+        WHERE id = $4
+        RETURNING id, name, email, created_at`,
+        [name, email, password, id]
+    );
+
+    return result.rows[0];
+};
+
 const User = {
     create: createUser,
     findByEmail: findUserByEmail,
     findById: findUserById,
+    updateUserById: updateUserById,
 };
 
 export default User;

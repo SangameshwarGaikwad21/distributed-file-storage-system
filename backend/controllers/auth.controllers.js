@@ -125,7 +125,7 @@ export const userLogin = async (req, res) => {
     }
 };
 
-export const userLogout = (req, res) => {
+export const userLogout = async (req, res) => {
     try {
         // Clear the access token cookie
         res.clearCookie("accessToken", {
@@ -156,5 +156,28 @@ export const getCurrentUser = async (req, res) => {
             success: false,
             message: "Internal server error"
         });
+    }
+}
+
+export const updateUserProfile = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        console.log("userId:-",userId)
+        const {name,email,password} = req.body;
+
+        if (!name) {
+            throw new ApiError(400, "At least one field (email, password, name) is required to update");
+        }
+
+        const updatedUser = await User.updateUserById(userId, name, email, password);
+
+        return res.status(200).json({
+            success: true,
+            data: updatedUser
+        });
+
+    } 
+    catch (error) {
+        throw new ApiError(500, "Internal server error",error?.message);    
     }
 }
