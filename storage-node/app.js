@@ -1,6 +1,6 @@
 import express from "express";
 import { config } from "dotenv";
-import storageRoutes from "./routes/stroage-routes.js";
+import storageRoutes from "./routes/storage-routes.js";
 
 const app = express();
 config();
